@@ -1,0 +1,114 @@
+# Webhook waTidy + CRM Inteligente Novaprint
+
+Este MVP recebe eventos do waTidy em `POST /webhook/watidy`, salva os dados, tenta localizar o cliente no GestãoClick, identifica o vendedor responsável, registra histórico, gera alerta para o vendedor e alimenta uma tela CEO em Streamlit.
+
+## 1. Instalação
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+No Linux/Mac:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+## 2. Configure o `.env`
+
+```env
+WATIDY_WEBHOOK_SECRET=crie-um-token-secreto
+GESTAOCLICK_API_URL=https://api.gestaoclick.com
+GESTAOCLICK_API_KEY=sua-chave
+GESTAOCLICK_ACCESS_TOKEN=seu-token-se-necessario
+DATABASE_PATH=data/watidy_crm.sqlite3
+CRM_INTELIGENTE_WEBHOOK_URL=
+```
+
+## 3. Rodar a API
+
+```bash
+python run_api.py
+```
+
+A API ficará em:
+
+```text
+http://127.0.0.1:8000/webhook/watidy
+```
+
+## 4. Rodar o painel Streamlit
+
+Em outro terminal:
+
+```bash
+streamlit run -m app.dashboard
+```
+
+Se esse comando não funcionar na sua versão do Streamlit, use:
+
+```bash
+streamlit run app/dashboard.py
+```
+
+## 5. Teste local do webhook
+
+```bash
+curl -X POST "http://127.0.0.1:8000/webhook/watidy?token=crie-um-token-secreto" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"phone\":\"21999999999\",\"name\":\"Cliente Teste\",\"message\":\"Bom dia, quero orçamento\",\"tag\":\"respondeu\",\"stage\":\"Retorno\"}"
+```
+
+## 6. Usar com waTidy em produção
+
+Para usar localmente com waTidy, gere um link público com ngrok:
+
+```bash
+ngrok http 8000
+```
+
+Cadastre no waTidy:
+
+```text
+https://SEU-LINK-NGROK.ngrok-free.app/webhook/watidy?token=SEU_TOKEN
+```
+
+Ou, se estiver hospedado:
+
+```text
+https://SEU-DOMINIO.com/webhook/watidy?token=SEU_TOKEN
+```
+
+## 7. Ajuste importante do GestãoClick
+
+O arquivo `app/gestaoclick.py` está preparado, mas talvez você precise ajustar o endpoint exato de busca de clientes conforme a documentação da sua conta GestãoClick.
+
+Hoje ele tenta consultar:
+
+```text
+GET /clientes?pesquisa=telefone-ou-nome
+```
+
+Se a API da sua conta usar outra rota, altere apenas esse arquivo.
+
+## 8. Dados salvos
+
+O app cria automaticamente um SQLite em `data/watidy_crm.sqlite3` com:
+
+- `watidy_events`: eventos recebidos e payload bruto;
+- `customer_history`: histórico por cliente;
+- `seller_alerts`: alertas para vendedores.
+
+## 9. Status possíveis
+
+- `received`: evento recebido;
+- `processed`: cliente localizado e processado;
+- `pending_customer_match`: não localizou cliente;
+- `pending_reprocess`: erro temporário, pode reprocessar;
+- `processed_crm_notify_failed`: processou, mas falhou ao avisar outro CRM.

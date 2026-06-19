@@ -1,0 +1,12 @@
+# waTidy
+WATIDY_WEBHOOK_SECRET=troque-este-token
+
+# GestãoClick
+GESTAOCLICK_API_URL=https://api.gestaoclick.com
+GESTAOCLICK_API_KEY=
+GESTAOCLICK_ACCESS_TOKEN=
+
+# App
+DATABASE_PATH=data/watidy_crm.sqlite3
+CRM_INTELIGENTE_WEBHOOK_URL=
+SELLER_ALERT_MODE=local
